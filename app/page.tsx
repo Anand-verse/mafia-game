@@ -1,65 +1,134 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { doc, setDoc, getDoc, serverTimestamp } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 export default function Home() {
+  const [playerName, setPlayerName] = useState("");
+  const [roomCode, setRoomCode] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+
+  const generateRoomCode = () => {
+    const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    let result = "";
+    for (let i = 0; i < 4; i++) {
+      result += characters.charAt(Math.floor(Math.random() * characters.length));
+    }
+    return result;
+  };
+
+  const handleCreateRoom = async () => {
+    setLoading(true);
+    setError("");
+    
+    try {
+      const newCode = generateRoomCode();
+      
+      await setDoc(doc(db, "rooms", newCode), {
+        status: "lobby",
+        createdAt: serverTimestamp(),
+        settings: { maxMafia: 1 }
+      });
+
+      router.push(`/host/${newCode}`);
+    } catch (err) {
+      console.error(err);
+      setError("Failed to create room. Check your connection.");
+      setLoading(false);
+    }
+  };
+
+  const handleJoinRoom = async () => {
+    if (!playerName.trim() || !roomCode.trim()) {
+      setError("Please enter your name and a room code.");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    const code = roomCode.toUpperCase();
+
+    try {
+      const roomRef = doc(db, "rooms", code);
+      const roomSnap = await getDoc(roomRef);
+
+      if (!roomSnap.exists()) {
+        setError("Room not found. Check the code and try again.");
+        setLoading(false);
+        return;
+      }
+
+      localStorage.setItem("mafia_playerName", playerName);
+      router.push(`/room/${code}`);
+    } catch (err) {
+      console.error(err);
+      setError("Failed to join room.");
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="min-h-screen flex items-center justify-center bg-slate-950 px-4 py-10 text-white">
+      <div className="relative max-w-lg w-full overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900/95 p-8 shadow-[0_30px_90px_-40px_rgba(15,23,42,0.9)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(circle_at_top,_rgba(248,113,113,0.2),transparent_36%)]" />
+        <div className="relative">
+          <div className="mb-8 text-center">
+            <p className="text-sm uppercase tracking-[0.35em] text-slate-400">The social deduction party game</p>
+            <h1 className="mt-4 text-5xl font-black tracking-[0.35em] text-red-500">MAFIA</h1>
+            <p className="mt-4 text-sm text-slate-400">Create a room or join with friends using a 4-letter code.</p>
+          </div>
+
+          {error && <p className="text-red-300 text-sm mb-5 text-center bg-red-900/25 p-3 rounded-xl border border-red-700">{error}</p>}
+
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <input
+                type="text"
+                placeholder="Your Name"
+                className="w-full rounded-3xl border border-slate-700 bg-slate-800 px-4 py-3 text-white placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20"
+                value={playerName}
+                onChange={(e) => setPlayerName(e.target.value)}
+                maxLength={12}
+              />
+              <div className="flex gap-3">
+                <input
+                  type="text"
+                  placeholder="ROOM CODE"
+                  className="w-2/3 rounded-3xl border border-slate-700 bg-slate-800 px-4 py-3 text-white placeholder:text-slate-400 focus:border-red-500 focus:outline-none focus:ring-2 focus:ring-red-500/20 uppercase"
+                  value={roomCode}
+                  onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
+                  maxLength={4}
+                />
+                <button
+                  onClick={handleJoinRoom}
+                  disabled={loading}
+                  className="w-1/3 rounded-3xl bg-red-600 px-4 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Join
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 text-slate-500">
+              <span className="h-px flex-1 bg-slate-700" />
+              <span className="text-xs uppercase tracking-[0.35em]">or</span>
+              <span className="h-px flex-1 bg-slate-700" />
+            </div>
+
+            <button
+              onClick={handleCreateRoom}
+              disabled={loading}
+              className="w-full rounded-3xl bg-slate-700 px-4 py-3 text-sm font-semibold uppercase tracking-[0.1em] text-white transition hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              Create new room (host)
+            </button>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }
