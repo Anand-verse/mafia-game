@@ -143,27 +143,35 @@ export default function PlayerRoom() {
         ) : room.status === "voting" ? (
           <div className="animate-fade-in w-full">
             <h3 className="text-2xl font-bold text-yellow-500 mb-2">Daytime Discussion</h3>
-            <p className="text-gray-400 mb-4">Discuss and vote for the Mafia.</p>
-            
-            <div className="text-3xl font-mono mb-6 text-white bg-gray-900 p-3 rounded">
-              {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
-            </div>
-
-            {timeLeft === 0 ? (
-              <p className="text-red-400 font-bold mb-4">Time is up! Voting is locked.</p>
+            {!playerData.isAlive ? (
+              <div className="p-4 bg-red-900/20 border border-red-800 rounded text-center">
+                <p className="text-red-400 font-bold">👻 You have been eliminated and cannot vote.</p>
+              </div>
             ) : (
-              <div className="space-y-3 text-left">
-                {allPlayers.filter(p => p.isAlive && p.id !== playerData.name).map(p => (
-                  <button 
-                    key={p.id} 
-                    onClick={() => handleVote(p.id)} 
-                    className={`w-full p-4 rounded font-bold text-left transition border flex justify-between ${playerData.currentVote === p.id ? 'bg-yellow-600 border-yellow-500 text-gray-900' : 'bg-gray-700 border-gray-600 hover:bg-gray-600'}`}
+              <>
+                <p className="text-gray-400 mb-4">Discuss and vote for the Mafia.</p>
+                
+                <div className="text-3xl font-mono mb-6 text-white bg-gray-900 p-3 rounded">
+                  {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
+                </div>
+
+                {timeLeft === 0 ? (
+                  <p className="text-red-400 font-bold mb-4">Time is up! Voting is locked.</p>
+                ) : (
+                  <div className="space-y-3 text-left">
+                    {allPlayers.filter(p => p.isAlive && p.id !== playerData.name).map(p => (
+                      <button 
+                        key={p.id} 
+                        onClick={() => handleVote(p.id)} 
+                        className={`w-full p-4 rounded font-bold text-left transition border flex justify-between ${playerData.currentVote === p.id ? 'bg-yellow-600 border-yellow-500 text-gray-900' : 'bg-gray-700 border-gray-600 hover:bg-gray-600'}`}
                   >
                     <span>{p.name}</span>
                     {playerData.currentVote === p.id && <span>✓ Voted</span>}
                   </button>
-                ))}
-              </div>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </div>
         ) : room.status.includes("win") ? (

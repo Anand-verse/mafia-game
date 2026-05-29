@@ -13,6 +13,8 @@ export default function HostDashboard() {
   const [players, setPlayers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [timeLeft, setTimeLeft] = useState(0);
+  const [showRoles, setShowRoles] = useState(false);
+  const [mafiaCount, setMafiaCount] = useState(1);
 
   useEffect(() => {
     if (!roomCode) return;
@@ -160,9 +162,36 @@ export default function HostDashboard() {
 
         {/* Phase-based UI rendering */}
         {room?.status === "lobby" ? (
-          <button onClick={startGame} disabled={players.length < 3} className="w-full p-4 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 transition rounded font-bold text-lg">
-            START GAME
-          </button>
+          <div>
+            <div className="bg-gray-900 p-6 rounded-xl border border-blue-900 mb-6">
+              <h3 className="text-lg font-bold text-blue-400 mb-4">🎭 Select Number of Mafias</h3>
+              <p className="text-gray-400 text-sm mb-4">Total Players: {players.length}</p>
+              <div className="grid grid-cols-3 gap-3 mb-4">
+                {[1, 2, 3].map((num) => (
+                  <button
+                    key={num}
+                    onClick={() => setMafiaCount(num)}
+                    disabled={num > players.length - 2}
+                    className={`p-3 rounded font-bold text-lg transition ${
+                      mafiaCount === num
+                        ? 'bg-red-600 text-white border-2 border-red-400'
+                        : 'bg-gray-700 text-gray-300 border-2 border-gray-600 hover:bg-gray-600'
+                    } ${num > players.length - 2 ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  >
+                    {num}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-gray-500">
+                {mafiaCount === 1 && "1 Mafia, " + (players.length - 1) + " Citizens"}
+                {mafiaCount === 2 && "2 Mafias, " + (players.length - 2) + " Citizens"}
+                {mafiaCount === 3 && "3 Mafias, " + (players.length - 3) + " Citizens"}
+              </p>
+            </div>
+            <button onClick={startGame} disabled={players.length < 3} className="w-full p-4 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 transition rounded font-bold text-lg">
+              START GAME
+            </button>
+          </div>
         ) : room?.status === "role_reveal" ? (
           <button onClick={startNightPhase} className="w-full p-4 bg-purple-600 hover:bg-purple-700 transition rounded font-bold text-lg">
             BEGIN NIGHT PHASE
