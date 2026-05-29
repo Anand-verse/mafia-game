@@ -54,7 +54,6 @@ export default function HostDashboard() {
       return;
     }
     const shuffledPlayers = [...players].sort(() => 0.5 - Math.random());
-    let mafiaCount = room?.settings?.maxMafia || 1;
     const batch = writeBatch(db);
 
     shuffledPlayers.forEach((player, index) => {
@@ -64,7 +63,7 @@ export default function HostDashboard() {
     });
 
     const roomRef = doc(db, "rooms", roomCode);
-    batch.update(roomRef, { status: "role_reveal" });
+    batch.update(roomRef, { status: "role_reveal", settings: { maxMafia: mafiaCount } });
     await batch.commit();
   };
 
