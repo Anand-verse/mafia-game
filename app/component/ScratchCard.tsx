@@ -34,8 +34,8 @@ export default function ScratchCard({ role }: { role: string }) {
     // Calculate exact touch/mouse coordinates relative to the canvas
     const getMousePos = (e: any) => {
       const rect = canvas.getBoundingClientRect();
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const clientX = e.touches ? e.touches.clientX : e.clientX;
+      const clientY = e.touches ? e.touches.clientY : e.clientY;
       return { x: clientX - rect.left, y: clientY - rect.top };
     };
 
@@ -75,7 +75,7 @@ export default function ScratchCard({ role }: { role: string }) {
   const isMafia = role === "mafia";
 
   return (
-    <div className="relative mx-auto mt-8 w-72 h-40 select-none overflow-hidden rounded-[1.75rem] shadow-[0_30px_90px_-40px_rgba(0,0,0,0.45)]">
+    <div className="relative mx-auto mt-8 w-72 select-none overflow-hidden rounded-[1.75rem] shadow-[0_30px_90px_-40px_rgba(0,0,0,0.45)]">
       {/* THE SECRET LAYER (Underneath) */}
       <div className="absolute inset-0 flex flex-col items-center justify-center rounded-[1.75rem] border-4 border-slate-700 bg-gradient-to-br from-slate-800 to-slate-900">
         <span className="text-sm font-bold uppercase tracking-[0.3em] text-slate-400 mb-1">You are</span>
