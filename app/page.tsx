@@ -16,7 +16,9 @@ export default function Home() {
     const characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     let result = "";
     for (let i = 0; i < 4; i++) {
-      result += characters.charAt(Math.floor(Math.random() * characters.length));
+      result += characters.charAt(
+        Math.floor(Math.random() * characters.length),
+      );
     }
     return result;
   };
@@ -24,14 +26,14 @@ export default function Home() {
   const handleCreateRoom = async () => {
     setLoading(true);
     setError("");
-    
+
     try {
       const newCode = generateRoomCode();
-      
+
       await setDoc(doc(db, "rooms", newCode), {
         status: "lobby",
         createdAt: serverTimestamp(),
-        settings: { maxMafia: 1 }
+        settings: { maxMafia: 1 },
       });
 
       router.push(`/host/${newCode}`);
@@ -77,12 +79,22 @@ export default function Home() {
         <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(circle_at_top,_rgba(248,113,113,0.2),transparent_36%)]" />
         <div className="relative">
           <div className="mb-8 text-center">
-            <p className="text-sm uppercase tracking-[0.35em] text-slate-400">The social deduction party game</p>
-            <h1 className="mt-4 text-5xl font-black tracking-[0.35em] text-red-500">MAFIA</h1>
-            <p className="mt-4 text-sm text-slate-400">Create a room or join with friends using a 4-letter code.</p>
+            <p className="text-sm uppercase tracking-[0.35em] text-slate-400">
+              The social deduction party game
+            </p>
+            <h1 className="mt-4 text-5xl font-black tracking-[0.35em] text-red-500">
+              MAFIA
+            </h1>
+            <p className="mt-4 text-sm text-slate-400">
+              Create a room or join with friends using a 4-letter code.
+            </p>
           </div>
 
-          {error && <p className="text-red-300 text-sm mb-5 text-center bg-red-900/25 p-3 rounded-xl border border-red-700">{error}</p>}
+          {error && (
+            <p className="text-red-300 text-sm mb-5 text-center bg-red-900/25 p-3 rounded-xl border border-red-700">
+              {error}
+            </p>
+          )}
 
           <div className="space-y-6">
             <div className="space-y-3">
@@ -118,6 +130,24 @@ export default function Home() {
               <span className="text-xs uppercase tracking-[0.35em]">or</span>
               <span className="h-px flex-1 bg-slate-700" />
             </div>
+
+            <details className="bg-gray-800 border border-gray-700 rounded-xl p-5 mb-6 text-left">
+              <summary className="cursor-pointer text-xl font-bold text-yellow-400">
+                First time playing? Read this
+              </summary>
+
+              <ul className="space-y-2 text-sm text-gray-300 mt-4">
+                <li>1. Enter your name and join using the room code.</li>
+                <li>2. The host starts the game and assigns roles randomly.</li>
+                <li>3. Reveal your role privately using the scratch card.</li>
+                <li>4. Mafia choose targets at night. Citizens wait.</li>
+                <li>5. Everyone discusses and votes during the day.</li>
+                <li>
+                  6. Mafia win by outnumbering citizens. Citizens win by finding
+                  all Mafia.
+                </li>
+              </ul>
+            </details>
 
             <button
               onClick={handleCreateRoom}
