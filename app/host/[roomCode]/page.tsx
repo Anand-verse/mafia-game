@@ -73,29 +73,44 @@ export default function HostDashboard() {
     // Clear all old votes when starting a new night
     players.forEach(p => {
       const pRef = doc(db, "rooms", roomCode, "players", p.id);
-      batch.update(pRef, { currentVote: null });
+      batch.update(pRef, { currentVote: null, nightChoice: null });
     });
     batch.update(roomRef, { status: "night", nightTarget: null });
     await batch.commit();
   };
 
-  const confirmKill = async () => {
-    const batch = writeBatch(db);
-    const roomRef = doc(db, "rooms", roomCode);
-    
-    if (room.nightTarget) {
-      const targetRef = doc(db, "rooms", roomCode, "players", room.nightTarget);
-      batch.update(targetRef, { isAlive: false });
-    }
+ const confirmKill = async () => {
+  const batch = writeBatch(db);
+  const roomRef = doc(db, "rooms", roomCode);
 
-    // Set a 3-minute timer (180000 ms) for the voting phase
-    batch.update(roomRef, { 
-      status: "voting", 
-      nightTarget: null,
-      votingDeadline: Date.now() + 180000 
-    });
-    await batch.commit();
-  };
+  const aliveMafia = players.filter(
+    (p) => p.role === "mafia" && p.isAlive
+  );
+
+  const selectedTargets = aliveMafia
+    .map((m) => m.nightChoice)
+    .filter(Boolean);
+
+  const uniqueTargets = Array.from(new Set(selectedTargets));
+
+  uniqueTargets.forEach((targetId) => {
+    const targetRef = doc(db, "rooms", roomCode, "players", targetId);
+    batch.update(targetRef, { isAlive: false });
+  });
+
+  players.forEach((p) => {
+    const playerRef = doc(db, "rooms", roomCode, "players", p.id);
+    batch.update(playerRef, { nightChoice: null });
+  });
+
+  batch.update(roomRef, {
+    status: "voting",
+    nightTarget: null,
+    votingDeadline: Date.now() + 180000,
+  });
+
+  await batch.commit();
+};
 
   // NEW: Process the day's vote, eliminate the player, and check if anyone won
   const eliminatePlayer = async (targetId: string | null) => {
